@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Builder Prompt Library</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #1a1a1a;
+            color: #e8e8e8;
+            font-family: 'Courier New', monospace;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 20px;
+        }
+
+        .header-logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+
+        .logo-img {
+            width: 60px;
+            height: 60px;
+            object-fit: contain;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            color: #f0f0f0;
+            margin: 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .subtitle {
+            color: #999;
+            font-size: 1.1em;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .card {
+            background-color: #2a2a2a;
+            border: 2px solid #444;
+            border-radius: 8px;
+            padding: 20px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .card:hover {
+            border-color: #666;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            transform: translateY(-2px);
+        }
+
+        .card-title {
+            font-size: 1.3em;
+            color: #f0f0f0;
+            margin-bottom: 12px;
+            font-weight: bold;
+        }
+
+        .card-preview {
+            color: #b8b8b8;
+            margin-bottom: 15px;
+            font-size: 0.95em;
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
+
+        .card-preview.collapsed {
+            max-height: 100px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .card-preview.collapsed::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: linear-gradient(transparent, #2a2a2a);
+        }
+
+        .card-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        button {
+            background-color: #3a3a3a;
+            color: #e8e8e8;
+            border: 1px solid #555;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        button:hover {
+            background-color: #4a4a4a;
+            border-color: #666;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .copy-btn {
+            flex: 1;
+        }
+
+        .read-more-btn {
+            flex: 1;
+        }
+
+        .copied-notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background-color: #4a4a4a;
+            color: #e8e8e8;
+            padding: 15px 20px;
+            border-radius: 6px;
+            border: 1px solid #666;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .copied-notification.show {
+            opacity: 1;
+        }
+
+        @media (max-width: 768px) {
+            .cards-grid {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-logo">
+                <img src="logo.png" alt="Builder Logo" class="logo-img">
+                <h1>Builder Prompt Library</h1>
+            </div>
+            <p class="subtitle">AI Prompts to Plan, Build, and Grow Your Business</p>
+        </header>
+
+        <div class="cards-grid" id="cardsContainer">
+            <!-- Cards will be inserted here -->
+        </div>
+    </div>
+
+    <div class="copied-notification" id="notification">
+        ✓ Copied to clipboard!
+    </div>
+
+    <script>
+        // Your prompt cards - edit this array to add/remove cards!
+        let cards = [
+            {
+                title: "The Friction Finder",
+                prompt: `I want to identify profitable business opportunities by mapping friction points in [INDUSTRY].
+
+Target user: [e.g., "small business owners," "busy parents," "freelance designers"]
+Their current workflow: [Describe their typical day/process]
+
+Analyze this through the Friction Framework:
+1. Time Drains - What takes them 10+ hours that should take 1?
+2. Expensive Necessities - What do they pay for reluctantly every month?
+3. Status Quo Traps - What do they tolerate because "that's how it's done"?
+4. Fragmented Tools - What requires 5+ apps that should be one?
+5. Anxiety Triggers - What keeps them up at night worrying?
+
+For each friction point, suggest:
+- Why this friction exists (root cause)
+- A business model that eliminates it
+- Initial validation approach (how to test if people would pay)
+- Estimated willingness to pay
+
+Prioritize ideas where the friction is frequent, expensive, and emotionally charged.`
+            },
+            {
+                title: "The Arbitrage Hunter",
+                prompt: `I want to find business arbitrage opportunities where I can leverage advantages across markets, technology, or business models.
+
+My advantages: [e.g., "I have access to manufacturing in Vietnam," "I understand both crypto and real estate," "I can code AI tools quickly"]
+
+Explore these arbitrage angles:
+1. Geographic - What works in Market A but hasn't reached Market B yet?
+2. Demographic - What serves Gen Z that Boomers would pay 10x for?
+3. Technology - What manual process can AI/automation now handle?
+4. Business Model - What's sold as a product that should be a service (or vice versa)?
+5. Channel - What's B2C that could work B2B, or what's sold direct that marketplaces could distribute?
+
+For each opportunity, explain:
+- The specific arbitrage gap
+- Why the gap exists and how long it might last
+- Competitive moat potential
+- Fastest path to first dollar`
+            },
+            {
+                title: "The Trend Intersection Generator",
+                prompt: `Generate business ideas at the intersection of emerging trends.
+
+Trend A: [e.g., "AI agents," "longevity/biohacking," "creator economy"]
+Trend B: [e.g., "remote work," "climate tech," "nostalgia/retro"]
+Trend C (optional): [e.g., "personalization," "community-led"]
+
+Find the white space where these trends collide. For each intersection:
+- Describe the emerging behavior or need
+- Propose a specific business that serves it
+- Explain why NOW is the moment (what just became possible)
+- Identify the early adopter segment
+- Suggest a content/marketing angle that would make this spread
+
+Focus on non-obvious combinations that create entirely new categories rather than incremental improvements.`
+            },
+            {
+                title: "The Pre-Sale Validator",
+                prompt: `I have a business idea and want to validate it by getting pre-sales before building anything.
+
+Idea: [Your concept in 1-2 sentences]
+Target customer: [Be specific]
+Price point: [Your hypothesis]
+
+Design a pre-sale validation experiment:
+1. Minimum Credible Offer - What's the smallest thing I can sell that proves the value?
+2. Landing Page Copy - Write headline, 3 bullet benefits, and CTA that would convert skeptics
+3. Trust Builders - What social proof, guarantees, or credentials do I need to overcome doubt?
+4. Traffic Strategy - Where can I reach 1,000 qualified prospects in 2 weeks?
+5. Success Metrics - How many pre-sales prove this is worth building?
+
+Then design the "concierge MVP" - how could I manually deliver this service to the first 10 customers before building anything scalable?`
+            },
+            {
+                title: "The Pain Point Interview Generator",
+                prompt: `I need to conduct customer discovery interviews for: [YOUR BUSINESS IDEA]
+
+Generate:
+1. A screening question to find qualified interviewees
+2. 15 interview questions that follow the "Mom Test" principles (focus on past behavior, not hypotheticals)
+3. A framework for analyzing responses to identify:
+   - How painful is this problem? (frequency × intensity)
+   - What's their current workaround costing them?
+   - What have they already tried and why did it fail?
+   - What would make them switch from their current solution?
+4. Red flags that would invalidate the idea
+5. Green flags that signal strong product-market fit potential
+
+Order questions from broad context-gathering to specific pain exploration to solution discussion.`
+            },
+            {
+                title: "The MVP Scoping Prompt",
+                prompt: `I want to build an MVP that proves my core value proposition without overbuilding.
+
+Full vision: [Describe your ultimate product]
+Core hypothesis: [The one belief that, if wrong, kills the business]
+
+Help me ruthlessly descope to a testable MVP:
+1. ONE Job to Be Done - What single problem must this solve to be valuable?
+2. Critical Path Only - What's the absolute minimum feature set for that job?
+3. Manual Workarounds - What can I do manually behind the scenes instead of automating?
+4. Fake Doors - What features can I show as "coming soon" to gauge interest?
+5. Time Box - What can I build in 2 weeks that proves/disproves the hypothesis?
+
+Then suggest:
+- What NOT to build (common traps)
+- What success looks like for this MVP (specific metrics)
+- The ideal first 10 users and how to recruit them`
+            },
+            {
+                title: "The No-Code Builder",
+                prompt: `I want to build [YOUR PRODUCT IDEA] without writing code.
+
+Requirements:
+- Must do: [Core functionality]
+- Users need to: [Key user actions]
+- Data needed: [What you're storing/processing]
+- Budget: [Amount for tools]
+
+Recommend a no-code tech stack:
+1. Primary tool (Webflow, Bubble, FlutterFlow, etc.) with pros/cons
+2. Database/backend solution
+3. Payment processing
+4. Automation/integration tools (Zapier, Make)
+5. Specific templates or starting points to save time
+
+Then provide a step-by-step build sequence that:
+- Gets to a working prototype fastest
+- Identifies the hardest technical challenge and how to solve it
+- Suggests where AI tools (v0, Cursor, Claude) can accelerate development
+- Flags what might require actual code later`
+            },
+            {
+                title: "The Go-to-Market Strategy",
+                prompt: `I've built [PRODUCT] for [TARGET CUSTOMER]. Now I need my first 100 customers.
+
+Product: [Brief description]
+Target: [Specific customer profile]
+Differentiation: [Why you're better than alternatives]
+Resources: [Time/money available for marketing]
+
+Design a 30-day GTM sprint:
+
+Week 1 - Foundation:
+- Positioning statement and unique POV
+- 3 content pieces that demonstrate expertise
+- List of 50 hand-pickable first customers and how to reach them
+
+Week 2 - Direct Outreach:
+- Personalized outreach templates (email, LinkedIn, DM)
+- Offer/hook that gets replies
+- Referral loop mechanics
+
+Week 3 - Amplification:
+- Channel experiments to test (pick 3: Product Hunt, Reddit, communities, ads, partnerships)
+- Content distribution strategy
+- Metrics to track
+
+Week 4 - Optimization:
+- What worked/didn't signals
+- Pivot or double-down recommendations
+
+Focus on high-effort, non-scalable tactics that work for the first 100. Avoid premature scaling.`
+            },
+            {
+                title: "The Pricing Strategy Architect",
+                prompt: `Help me design a pricing strategy for [YOUR PRODUCT].
+
+Product: [Description]
+Target customer: [Who]
+Value delivered: [Specific outcome/benefit]
+Competitors charge: [Range if known]
+
+Develop a pricing architecture:
+1. Value Metric - What should I charge based on? (users, usage, outcomes, flat fee)
+2. Price Points - Suggest 3 tiers with specific prices and justification
+3. Anchoring Strategy - How to make the middle option feel like a steal?
+4. Upgrade Path - What triggers someone to move up tiers?
+5. Packaging - What features go in each tier and why?
+
+Then suggest:
+- A "land" offer (cheap/easy entry) and "expand" strategy (upsells)
+- Whether to show pricing publicly or require "contact sales"
+- Discount strategy for annual vs monthly
+- How to test willingness to pay before committing to prices`
+            },
+            {
+                title: "The Growth Loop Designer",
+                prompt: `I want to build compounding growth into my product: [YOUR PRODUCT]
+
+Current state: [Users, growth rate, acquisition channels]
+
+Design sustainable growth loops:
+
+1. User-Generated Growth - How can users naturally invite others or create value that attracts new users?
+2. Content-Driven Growth - What content could my product/users create that ranks in search or social?
+3. Viral Mechanics - What features create "FOMO" or social proof?
+4. Network Effects - How does the product get better with more users?
+5. Integration/Ecosystem - What partnerships or integrations create referral channels?
+
+For each loop:
+- Map the step-by-step cycle (user does X → leads to Y → brings new user)
+- Estimate loop time (how long for one cycle)
+- Identify the weak link and how to optimize it
+- Suggest metrics to track loop health
+
+Prioritize loops that are: fast, high-conversion, and compound naturally.`
+            },
+            {
+                title: "The Moat Builder",
+                prompt: `I'm building [YOUR BUSINESS]. How do I create a defensible moat?
+
+Business: [Description]
+Market: [Industry/niche]
+Stage: [Idea/MVP/growing]
+
+Analyze moat opportunities across 7 dimensions:
+
+1. Network Effects - Does value increase with each user?
+2. Switching Costs - What makes it painful to leave?
+3. Brand/Trust - Can I own a category or perception?
+4. Data/ML - Do I get smarter with usage?
+5. Scale Economics - Do unit costs decrease with volume?
+6. Regulatory/Compliance - Can I navigate complexity others can't?
+7. Cultural Moat - Can I build community/movement?
+
+For each applicable dimension:
+- Why this moat could work for my business
+- Specific tactics to build it
+- Time horizon (how long to establish)
+- Risks/weaknesses
+
+Then rank which 2-3 moats I should focus on given my resources and market dynamics.`
+            },
+            {
+                title: "The Business Model Innovator",
+                prompt: `Take [EXISTING BUSINESS TYPE] and help me reimagine its business model.
+
+Current standard: [How this business typically makes money]
+Industry: [Context]
+
+Remix the business model by exploring:
+
+1. Opposite Economics - If it's B2C, how could it work B2B? If it's subscription, how could it be transactional?
+2. Marketplace Flip - Could I connect the two sides differently?
+3. Razor/Blade Swap - What if the expensive part were free and vice versa?
+4. Platform Play - Could I enable others to build on top?
+5. Usage-Based - Could I charge per outcome instead of access?
+
+For each model variation:
+- How revenue flows differently
+- What costs structure looks like
+- Who wins/loses vs status quo
+- What this enables that wasn't possible before
+- A real-world example if one exists
+
+Focus on models that change power dynamics or unlock new customer segments.`
+            },
+            {
+                title: "The Unit Economics Calculator",
+                prompt: `Help me understand if [MY BUSINESS] actually makes money at scale.
+
+Business model: [How you make money]
+Current metrics:
+- Customer acquisition cost (CAC): [$ or estimate]
+- Average revenue per user (ARPU): [$/month or $/transaction]
+- Gross margin: [% or estimate]
+- Churn rate: [%/month if subscription]
+
+Calculate and analyze:
+1. Customer Lifetime Value (LTV)
+2. LTV:CAC ratio (need 3:1+ to be healthy)
+3. Payback period (how long to recover CAC)
+4. Burn multiple (how efficiently I'm growing)
+
+Then diagnose:
+- Which lever has most impact if improved 20%?
+- What's broken if unit economics don't work?
+- At what scale do economics flip positive?
+- Benchmarks for my industry/business model
+
+Finally, suggest 3 experiments to improve the worst metric.`
+            },
+            {
+                title: "The Bottleneck Identifier",
+                prompt: `My business is stuck. Help me find the constraint limiting growth.
+
+Business: [Description]
+Current traction: [Revenue, users, whatever's relevant]
+Goal: [Where you want to be]
+Time running: [How long you've been working on this]
+
+Run through the Theory of Constraints diagnostic:
+
+1. Funnel Analysis - Map your conversion funnel and identify the leakiest step
+2. Time Audit - Where does the founder's time go? What $10/hr tasks are blocking $1000/hr work?
+3. Dependencies - What are you waiting on that slows everything?
+4. Skills Gap - What capability do you lack that creates recurring problems?
+5. Market Ceiling - Are you constrained by TAM, positioning, or competition?
+
+For the #1 bottleneck:
+- Why does this constraint exist?
+- What happens if you ignore it vs fix it?
+- Three ways to eliminate or widen this constraint
+- Expected impact on growth if resolved
+
+Be brutally honest about whether the constraint is the market, the product, or the founder.`
+            },
+            {
+                title: "The Pivot Evaluator",
+                prompt: `I'm considering pivoting from [CURRENT BUSINESS] to [NEW DIRECTION]. Should I?
+
+Current: [What you're doing now, traction, problems]
+Proposed pivot: [New idea/direction]
+Reason: [Why you're considering this]
+
+Evaluate this systematically:
+
+1. Retained Value - What assets/learnings carry over? (customers, code, brand, insights)
+2. Sunk Cost Test - If starting fresh today, would I choose current or pivot direction?
+3. Evidence Quality - Is this pivot based on data/customer feedback or founder intuition?
+4. Runway Reality - How much time/money to know if pivot works?
+5. Opportunity Cost - What am I killing that might have worked with more patience?
+
+Then:
+- Rate pivot risk: Low/Medium/High
+- Suggest a "test pivot" - a way to validate new direction without fully committing
+- Provide a decision framework: what results in 30/60/90 days would prove it right or wrong?
+
+Be skeptical. Most businesses die from pivoting too early, not too late.`
+            },
+            {
+                title: "The Repositioning Playbook",
+                prompt: `My product is [DESCRIPTION] but it's not resonating. Help me reposition it.
+
+Current positioning:
+- Who I'm targeting: [Audience]
+- What I say I do: [Value prop]
+- Why it's not working: [Low conversions, wrong customers, etc.]
+
+Explore alternative positioning:
+
+1. Same product, different persona - Who else has this problem but would value it differently?
+2. Same persona, different job-to-be-done - What other problem does this solve for the same people?
+3. Go upmarket/downmarket - What if I targeted enterprise vs SMB (or vice versa)?
+4. Category creation - Could I own a new category name instead of competing in an existing one?
+5. Painkiller vs vitamin - Am I solving urgent pain or nice-to-have? Can I flip the narrative?
+
+For each positioning option:
+- New messaging/positioning statement
+- Evidence this might work better
+- Changes required (if any) to product
+- How to test this quickly
+
+Recommend the most promising repositioning to test first.`
+            },
+            {
+                title: "The Pitch Deck Architect",
+                prompt: `I need to create a compelling pitch deck for [MY BUSINESS] to raise [AMOUNT].
+
+Business: [Description]
+Traction: [Current metrics]
+Raising: [Amount and use of funds]
+Audience: [Angels/VCs/specific investor type]
+
+Structure a 15-slide narrative arc:
+
+For each slide, provide:
+- Slide title
+- Key message/takeaway
+- Specific content to include
+- Common mistakes to avoid
+- What question this answers for investors
+
+Focus on storytelling over features. The narrative should answer:
+- Why now? (market timing)
+- Why this? (unique insight)
+- Why you? (unfair advantage)
+- Why invest? (return potential)
+
+Also suggest:
+- The hook/opening (how to grab attention in first 30 seconds)
+- Social proof to weave throughout
+- The ask and proposed terms
+- Appendix slides for due diligence questions`
+            },
+            {
+                title: "The Strategic Partnership Framework",
+                prompt: `I want to grow [MY BUSINESS] through partnerships with [TYPE OF COMPANY].
+
+My business: [What you do]
+Potential partners: [Companies/types]
+What I can offer: [Your value to them]
+What I need: [Distribution, credibility, resources, etc.]
+
+Design a partnership strategy:
+
+1. Partnership Fit Matrix - Why would they care? Map their goals to what you offer
+2. Value Exchange - What's in it for them that's not just "exposure" or "revenue share"?
+3. Proof Point - What small test could prove the partnership value before big commitment?
+4. Outreach Strategy - How to reach decision-makers (avoid black hole emails)
+5. Structure - Proposed deal terms that align incentives
+
+Then provide:
+- A prioritized list of 10 specific companies to target and why
+- Email template for cold outreach
+- Partnership proposal outline
+- Success metrics for the partnership
+
+Focus on asymmetric partnerships where you gain more than you give.`
+            },
+            {
+                title: "The Feature Prioritization Matrix",
+                prompt: `I have too many feature ideas for [MY PRODUCT]. Help me prioritize ruthlessly.
+
+Product: [Description]
+Goal: [Growth, retention, monetization, etc.]
+Current biggest problem: [What's holding you back]
+
+List your feature ideas: [Or I'll brainstorm with you]
+
+Score each feature on:
+1. Impact on goal (1-10)
+2. Confidence it'll work (1-10)
+3. Effort to build (1-10 where 10 = hardest)
+
+Then calculate:
+- ICE score (Impact × Confidence ÷ Effort)
+- Must-Have vs Nice-to-Have classification
+- What this unlocks (does it enable other features?)
+
+Provide:
+- Top 5 features to build in order
+- Features to kill/postpone
+- The "one feature" that if built, makes others unnecessary
+- Quick wins (high impact, low effort)
+
+Apply the "would they pay for this?" test to each feature.`
+            },
+            {
+                title: "The Messaging Testing Lab",
+                prompt: `I need to test different messaging for [MY PRODUCT] to see what resonates.
+
+Product: [Description]
+Audience: [Target customer]
+Channels: [Where you'll test - ads, landing page, emails, etc.]
+
+Generate 5 distinct messaging angles:
+1. Problem-focused (lead with pain)
+2. Outcome-focused (lead with transformation)
+3. Mechanism-focused (lead with unique approach)
+4. Identity-focused (lead with who it's for)
+5. Contrarian-focused (lead with what you're against)
+
+For each angle, write:
+- Headline (8 words or less)
+- Subheading (one sentence)
+- 3 bullet points
+- Call-to-action
+
+Then design an A/B test:
+- How to test these (landing page variants, ad copy, etc.)
+- Sample size needed for statistical significance
+- What metric determines winner (clicks, conversions, engagement)
+- How long to run test
+
+Predict which angle will win and why, but emphasize the importance of letting data decide.`
+            }
+        ];
+
+        function renderCards() {
+            const container = document.getElementById('cardsContainer');
+            container.innerHTML = '';
+
+            cards.forEach((card, index) => {
+                const cardElement = createCardElement(card, index);
+                container.appendChild(cardElement);
+            });
+        }
+
+        function createCardElement(card, index) {
+            const cardDiv = document.createElement('div');
+            cardDiv.className = 'card';
+
+            const title = document.createElement('div');
+            title.className = 'card-title';
+            title.textContent = card.title;
+
+            const preview = document.createElement('div');
+            preview.className = 'card-preview collapsed';
+            preview.id = `preview-${index}`;
+            preview.textContent = card.prompt;
+
+            const buttons = document.createElement('div');
+            buttons.className = 'card-buttons';
+
+            const readMoreBtn = document.createElement('button');
+            readMoreBtn.className = 'read-more-btn';
+            readMoreBtn.innerHTML = '📖 Read More';
+            readMoreBtn.onclick = () => toggleReadMore(index);
+
+            const copyBtn = document.createElement('button');
+            copyBtn.className = 'copy-btn';
+            copyBtn.innerHTML = '📋 Copy';
+            copyBtn.onclick = () => copyToClipboard(card.prompt);
+
+            buttons.appendChild(readMoreBtn);
+            buttons.appendChild(copyBtn);
+
+            cardDiv.appendChild(title);
+            cardDiv.appendChild(preview);
+            cardDiv.appendChild(buttons);
+
+            return cardDiv;
+        }
+
+        function toggleReadMore(index) {
+            const preview = document.getElementById(`preview-${index}`);
+            const btn = event.target;
+
+            if (preview.classList.contains('collapsed')) {
+                preview.classList.remove('collapsed');
+                btn.innerHTML = '📕 Show Less';
+            } else {
+                preview.classList.add('collapsed');
+                btn.innerHTML = '📖 Read More';
+            }
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                showNotification();
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+                // Fallback method
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showNotification();
+            });
+        }
+
+        function showNotification() {
+            const notification = document.getElementById('notification');
+            notification.classList.add('show');
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 2000);
+        }
+
+        // Initial render
+        renderCards();
+    </script>
+</body>
+</html>
